@@ -1,19 +1,17 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turbo Tiki Kart — 3 Lap Island Racing</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#073b55">
+  <title>Turbo Tiki Kart</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="wrap">
-  <canvas id="game" width="1280" height="720"></canvas>
-  <div id="hintbar">WASD / Arrows drive &nbsp;·&nbsp; SHIFT drift &nbsp;·&nbsp; SPACE use item &nbsp;·&nbsp; P pause &nbsp;·&nbsp; R restart</div>
-</div>
-<script src="src/audio.js"></script>
-<script src="src/track.js"></script>
-<script src="src/art.js"></script>
-<script src="src/game.js"></script>
+  <main id="game-shell" aria-label="Turbo Tiki Kart game">
+    <canvas id="game" width="1280" height="720" aria-label="Kart racing game"></canvas>
+    <div id="rotate-note">Turn your device sideways for the best race!</div>
+  </main>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

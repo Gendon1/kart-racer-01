@@ -1,58 +1,8 @@
-// Turbo Tiki Kart — tiny WebAudio synth: engine hum, pickups, boost, fanfare.
-// No audio files, everything is oscillators + noise, created on first input.
-'use strict';
-
-const Sound = (() => {
-  let ctx = null, engineOsc = null, engineGain = null, muted = false;
-
-  function ensure() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      engineOsc = ctx.createOscillator();
-      engineOsc.type = 'sawtooth';
-      engineGain = ctx.createGain(); engineGain.gain.value = 0;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass'; filter.frequency.value = 700;
-      engineOsc.connect(filter).connect(engineGain).connect(ctx.destination);
-      engineOsc.start();
-      return true;
-    } catch (e) { return false; }
-  }
-
-  function tone(freq, dur, type, vol, slideTo, delay) {
-    if (!ctx || muted) return;
-    const t = ctx.currentTime + (delay || 0);
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(vol || 0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(ctx.destination);
-    o.start(t); o.stop(t + dur + 0.02);
-  }
-
-  return {
-    unlock: ensure,
-    toggleMute() { muted = !muted; if (engineGain) engineGain.gain.value = 0; return muted; },
-    get muted() { return muted; },
-    engine(speed01, racing) {
-      if (!ctx || !engineGain) return;
-      const target = (!muted && racing) ? 0.028 + speed01 * 0.05 : 0;
-      engineGain.gain.setTargetAtTime(target, ctx.currentTime, 0.08);
-      engineOsc.frequency.setTargetAtTime(55 + speed01 * 165, ctx.currentTime, 0.06);
-    },
-    beep(final) { tone(final ? 880 : 440, final ? 0.45 : 0.18, 'square', 0.14); },
-    coin() { tone(1320, 0.09, 'square', 0.08); tone(1760, 0.14, 'square', 0.08, null, 0.07); },
-    item() { tone(660, 0.1, 'triangle', 0.14, 990); tone(990, 0.16, 'triangle', 0.14, 1320, 0.09); },
-    boost() { tone(220, 0.5, 'sawtooth', 0.1, 880); },
-    slip() { tone(900, 0.35, 'sine', 0.14, 180); },
-    shield() { tone(520, 0.25, 'sine', 0.12, 1040); },
-    bump() { tone(120, 0.12, 'square', 0.1, 70); },
-    lap() { tone(784, 0.14, 'square', 0.12); tone(1047, 0.22, 'square', 0.12, null, 0.13); },
-    fanfare() {
-      [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
-        tone(f, 0.24, 'square', 0.13, null, i * 0.15));
-    }
-  };
-})();
+export class AudioFX{
+  constructor(){this.ctx=null;this.master=null;this.engine=null;this.osc=null;this.muted=false;}
+  unlock(){if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.ctx=new A();this.master=this.ctx.createGain();this.master.gain.value=.16;this.master.connect(this.ctx.destination);this.osc=this.ctx.createOscillator();this.engine=this.ctx.createGain();this.osc.type="sawtooth";this.engine.gain.value=0;this.osc.connect(this.engine);this.engine.connect(this.master);this.osc.start();}
+  setSpeed(speed){if(!this.ctx)return;this.osc.frequency.setTargetAtTime(48+Math.min(240,speed)*.72,this.ctx.currentTime,.09);this.engine.gain.setTargetAtTime(speed>8?.025:0,this.ctx.currentTime,.14);}
+  tone(freq,duration=.15,type="sine",gain=.17){if(!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain(),now=this.ctx.currentTime;o.type=type;o.frequency.setValueAtTime(freq,now);g.gain.setValueAtTime(gain,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(this.master);o.start(now);o.stop(now+duration);}
+  event(type){if(type==="count")this.tone(580,.13,"square",.12);if(type==="go"){this.tone(880,.32,"square",.15);this.tone(1100,.28,"sine",.1);}if(type==="coin")this.tone(1240,.11,"sine");if(type==="item")this.tone(490,.24,"triangle");if(type==="boost"){this.tone(250,.28,"sawtooth");this.tone(620,.32,"sine");}if(type==="spin")this.tone(180,.3,"triangle");if(type==="finish"){[660,830,990].forEach((f,i)=>setTimeout(()=>this.tone(f,.5,"triangle"),i*130));}}
+  toggle(){this.muted=!this.muted;if(this.master)this.master.gain.setTargetAtTime(this.muted?0:.16,this.ctx.currentTime,.03);return this.muted;}
+}
